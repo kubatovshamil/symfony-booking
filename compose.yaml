@@ -10,10 +10,23 @@ services:
       APP_SHARE_DIR: var/share
       DEFAULT_URI: "http://localhost:8081"
       DATABASE_URL: "sqlite:///%kernel.project_dir%/var/data.db"
+      REDIS_URL: "redis://redis:6379"
       MAILER_DSN: "smtp://mailpit:1025"
       MESSENGER_TRANSPORT_DSN: "doctrine://default"
     depends_on:
-      - mailpit
+      redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   mailpit:
     image: axllent/mailpit

@@ -131,6 +131,57 @@ class ApiTest extends DatabaseTestCase
         $this->assertSame(1, self::getContainer()->get(BookingRepository::class)->count([]));
     }
 
+    public function testBookingCreationInvalidatesAvailabilityCache(): void
+    {
+        $client = $this->client;
+        $client->disableReboot();
+
+        $user = $this->createUser('cache@example.test');
+        $this->createRoom('aurora', 'Aurora');
+        $date = (new \DateTimeImmutable('tomorrow'))->format('Y-m-d');
+
+        $client->request('GET', '/api/rooms/aurora/availability?date='.$date);
+        $this->assertResponseIsSuccessful();
+
+        $first = json_decode((string) $client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        $slots = [];
+        foreach ($first['slots'] as $slot) {
+            $slots[$slot['start']] = $slot['available'];
+        }
+        $this->assertTrue($slots['10:00']);
+
+        $client->request(
+            'POST',
+            '/api/bookings',
+            [],
+            [],
+            [
+                'PHP_AUTH_USER' => $user->getEmail(),
+                'PHP_AUTH_PW' => 'password',
+                'CONTENT_TYPE' => 'application/json',
+            ],
+            json_encode([
+                'room' => 'aurora',
+                'startsAt' => (new \DateTimeImmutable('tomorrow 10:00'))->format('Y-m-d H:i'),
+                'endsAt' => (new \DateTimeImmutable('tomorrow 11:00'))->format('Y-m-d H:i'),
+                'purpose' => 'Проверка инвалидации кэша',
+            ], JSON_THROW_ON_ERROR),
+        );
+        $this->assertResponseStatusCodeSame(201);
+
+        $client->request('GET', '/api/rooms/aurora/availability?date='.$date);
+        $this->assertResponseIsSuccessful();
+
+        $second = json_decode((string) $client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        $slotsAfter = [];
+        foreach ($second['slots'] as $slot) {
+            $slotsAfter[$slot['start']] = $slot['available'];
+        }
+
+        $this->assertFalse($slotsAfter['10:00']);
+        $this->assertSame(1, self::getContainer()->get(BookingRepository::class)->count([]));
+    }
+
     public function testApiValidatesPayload(): void
     {
         $client = $this->client;

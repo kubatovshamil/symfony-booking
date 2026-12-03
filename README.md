@@ -4,7 +4,7 @@
 
 Небольшой, но полноценный сервис бронирования переговорных: каталог комнат, проверка занятости, брони с бизнес-правилами, личный кабинет, админка и JSON API. Проект сделан как портфолио: упор на доменную логику, тесты и аккуратную архитектуру.
 
-**Стек:** PHP 8.4+, Symfony 8.1, Doctrine ORM 3, SQLite (переключается на PostgreSQL), Security, Messenger, Mailer, Twig, PHPUnit, PHPStan, Docker, GitHub Actions.
+**Стек:** PHP 8.4+, Symfony 8.1, Doctrine ORM 3, SQLite (переключается на PostgreSQL), Redis-кэш, Security, Messenger, Mailer, Twig, PHPUnit, PHPStan, Docker, GitHub Actions.
 
 <p align="center">
   <img src="docs/screenshots/home.png" alt="Главная страница сервиса бронирования" width="900">
@@ -22,7 +22,8 @@
 - **Messenger и очередь:** подтверждение отправляется письмом асинхронно через Doctrine transport.
 - **Security:** form login для веб-интерфейса, HTTP Basic для API, роли `ROLE_USER` / `ROLE_ADMIN`.
 - **Валидация:** Symfony Form + DTO, `#[MapRequestPayload]` для JSON API.
-- **Тесты:** 30 тестов — unit для домена и функциональные сценарии через HTTP.
+- **Redis-кэш:** доступность комнаты кэшируется на 5 минут, список комнат API — на 10 минут; события брони и изменения комнат инвалидируют кэш.
+- **Тесты:** 31 тест — unit для домена и функциональные сценарии через HTTP, включая инвалидацию кэша.
 - **Статический анализ:** PHPStan level 6 + phpstan-symfony + phpstan-doctrine.
 - **Единый стиль:** PHP-CS-Fixer с правилами `@Symfony`.
 
@@ -58,7 +59,9 @@
 | --- | --- |
 | `src/Domain/TimeSlot.php` | Value object: длительность, пересечения, рабочие часы |
 | `src/Domain/BookingManager.php` | Все правила создания, подтверждения и отмены |
-| `src/Domain/AvailabilityService.php` | Часовая сетка доступности комнаты |
+| `src/Domain/AvailabilityService.php` | Часовая сетка доступности и её Redis-кэш |
+| `src/Cache/RoomCache.php` | Кэш публичного списка комнат для API |
+| `src/EventListener/InvalidateAvailabilityCache.php` | Сброс кэша при создании/отмене брони |
 | `src/Repository/BookingRepository.php` | Поиск пересечений и выборки для админки |
 | `src/EventListener/DispatchBookingConfirmation.php` | Событие → сообщение в Messenger |
 | `src/MessageHandler/SendBookingConfirmationHandler.php` | Асинхронная отправка письма |
@@ -109,18 +112,19 @@ php bin/console messenger:consume async -vv
 docker compose up --build
 ```
 
-Сервис будет доступен на `http://localhost:8081`, Mailpit — на `http://localhost:8025`. Миграции и демо-данные применяются автоматически при старте.
+Сервис будет доступен на `http://localhost:8081`, Mailpit — на `http://localhost:8025`, Redis работает внутри сети Compose. Миграции и демо-данные применяются автоматически при старте.
 
-Очередь писем в контейнере запускается отдельно:
+Очередь писем и Redis в контейнере:
 
 ```bash
 docker compose exec app php bin/console messenger:consume async -vv
+docker compose exec redis redis-cli
 ```
 
 ## Тесты и качество кода
 
 ```bash
-php bin/phpunit                 # 30 тестов
+php bin/phpunit                 # 31 тест
 composer lint                   # PHP-CS-Fixer, только проверка
 composer stan                   # PHPStan level 6
 composer cs-fix                 # автоисправление стиля
@@ -166,6 +170,15 @@ curl -u user@booking.test:password \
   "created_at": "2026-12-03T18:00:00+00:00"
 }
 ```
+
+## Кэширование
+
+- В **prod** `cache.app` работает через Redis (`REDIS_URL`), в dev — filesystem, в тестах — array.
+- Ключ доступности: `availability.{roomId}.{YYYY-MM-DD}`, TTL 5 минут.
+- Список комнат для API: `rooms.api.v1`, TTL 10 минут.
+- `BookingCreatedEvent` и `BookingCancelledEvent` удаляют кэш затронутого дня.
+- Изменения комнат в админке сбрасывают кэш списка комнат.
+- Тест `testBookingCreationInvalidatesAvailabilityCache` проверяет, что после создания брони слот сразу становится занятым.
 
 ## Структура данных
 

@@ -3,7 +3,9 @@
 namespace App\Controller\Api;
 
 use App\Api\RoomPresenter;
+use App\Cache\RoomCache;
 use App\Domain\AvailabilityService;
+use App\Entity\Room;
 use App\Repository\RoomRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -14,14 +16,16 @@ use Symfony\Component\Routing\Attribute\Route;
 class RoomController extends AbstractController
 {
     #[Route('', name: 'api_rooms_index', methods: ['GET'])]
-    public function index(RoomRepository $rooms, RoomPresenter $presenter): JsonResponse
+    public function index(RoomRepository $rooms, RoomPresenter $presenter, RoomCache $cache): JsonResponse
     {
-        return $this->json([
-            'data' => array_map(
-                fn ($room) => $presenter->toArray($room),
+        $data = $cache->remember(
+            fn (): array => array_map(
+                fn (Room $room) => $presenter->toArray($room),
                 $rooms->findActive(),
             ),
-        ]);
+        );
+
+        return $this->json(['data' => $data]);
     }
 
     #[Route('/{slug}/availability', name: 'api_room_availability', methods: ['GET'])]

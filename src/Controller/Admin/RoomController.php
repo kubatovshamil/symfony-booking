@@ -2,6 +2,7 @@
 
 namespace App\Controller\Admin;
 
+use App\Cache\RoomCache;
 use App\Entity\Room;
 use App\Form\RoomType;
 use App\Repository\BookingRepository;
@@ -17,6 +18,10 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[Route('/admin/rooms', name: 'app_admin_rooms_')]
 class RoomController extends AbstractController
 {
+    public function __construct(private readonly RoomCache $cache)
+    {
+    }
+
     #[Route('', name: 'index', methods: ['GET'])]
     public function index(RoomRepository $rooms, BookingRepository $bookings): Response
     {
@@ -43,6 +48,7 @@ class RoomController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $entityManager->persist($room);
             $entityManager->flush();
+            $this->cache->invalidate();
 
             $this->addFlash('success', 'Комната добавлена.');
 
@@ -63,6 +69,7 @@ class RoomController extends AbstractController
 
         if ($form->isSubmitted() && $form->isValid()) {
             $entityManager->flush();
+            $this->cache->invalidate();
             $this->addFlash('success', 'Комната обновлена.');
 
             return $this->redirectToRoute('app_admin_rooms_index');
@@ -86,6 +93,7 @@ class RoomController extends AbstractController
 
         $room->setIsActive(!$room->isActive());
         $entityManager->flush();
+        $this->cache->invalidate();
 
         $this->addFlash('success', $room->isActive() ? 'Комната включена.' : 'Комната скрыта.');
 
@@ -111,6 +119,7 @@ class RoomController extends AbstractController
 
         $entityManager->remove($room);
         $entityManager->flush();
+        $this->cache->invalidate();
 
         $this->addFlash('success', 'Комната удалена.');
 
