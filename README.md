@@ -23,9 +23,6 @@
 - **Security:** form login для веб-интерфейса, HTTP Basic для API, роли `ROLE_USER` / `ROLE_ADMIN`.
 - **Валидация:** Symfony Form + DTO, `#[MapRequestPayload]` для JSON API.
 - **Redis-кэш:** доступность комнаты кэшируется на 5 минут, список комнат API — на 10 минут; события брони и изменения комнат инвалидируют кэш.
-- **Тесты:** 31 тест — unit для домена и функциональные сценарии через HTTP, включая инвалидацию кэша.
-- **Статический анализ:** PHPStan level 6 + phpstan-symfony + phpstan-doctrine.
-- **Единый стиль:** PHP-CS-Fixer с правилами `@Symfony`.
 
 ## Бизнес-правила
 
@@ -120,18 +117,6 @@ docker compose up --build
 docker compose exec app php bin/console messenger:consume async -vv
 docker compose exec redis redis-cli
 ```
-
-## Тесты и качество кода
-
-```bash
-php bin/phpunit                 # 31 тест
-composer lint                   # PHP-CS-Fixer, только проверка
-composer stan                   # PHPStan level 6
-composer cs-fix                 # автоисправление стиля
-```
-
-CI на GitHub Actions прогоняет тесты, стиль и статический анализ на каждый push и pull request.
-
 ## API
 
 ```bash
@@ -170,15 +155,6 @@ curl -u user@booking.test:password \
   "created_at": "2026-12-03T18:00:00+00:00"
 }
 ```
-
-## Кэширование
-
-- В **prod** `cache.app` работает через Redis (`REDIS_URL`), в dev — filesystem, в тестах — array.
-- Ключ доступности: `availability.{roomId}.{YYYY-MM-DD}`, TTL 5 минут.
-- Список комнат для API: `rooms.api.v1`, TTL 10 минут.
-- `BookingCreatedEvent` и `BookingCancelledEvent` удаляют кэш затронутого дня.
-- Изменения комнат в админке сбрасывают кэш списка комнат.
-- Тест `testBookingCreationInvalidatesAvailabilityCache` проверяет, что после создания брони слот сразу становится занятым.
 
 ## Структура данных
 
