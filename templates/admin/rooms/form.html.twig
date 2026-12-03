@@ -1,0 +1,35 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ room.id ? 'Редактирование комнаты' : 'Новая комната' }} — админка{% endblock %}
+
+{% block body %}
+    <nav class="breadcrumbs">
+        <a href="{{ path('app_admin_rooms_index') }}">Комнаты</a>
+        <span>/</span>
+        <span>{{ room.id ? room.name : 'Новая комната' }}</span>
+    </nav>
+
+    <div class="page-head">
+        <div>
+            <span class="eyebrow">Админка</span>
+            <h1>{{ room.id ? 'Редактирование комнаты' : 'Новая комната' }}</h1>
+        </div>
+        <a class="btn btn--ghost" href="{{ path('app_admin_rooms_index') }}">К списку</a>
+    </div>
+
+    <div class="panel">
+        {{ form_start(form) }}
+            <div class="form-grid">
+                {{ form_row(form.name) }}
+                {{ form_row(form.slug) }}
+                {{ form_row(form.capacity) }}
+                {{ form_row(form.pricePerHour) }}
+                {{ form_row(form.imageUrl) }}
+                {{ form_row(form.isActive) }}
+                {{ form_row(form.description) }}
+            </div>
+            <button class="btn" type="submit">{{ room.id ? 'Сохранить изменения' : 'Создать комнату' }}</button>
+            <a class="btn btn--ghost" href="{{ path('app_admin_rooms_index') }}" style="margin-left:8px">Отмена</a>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

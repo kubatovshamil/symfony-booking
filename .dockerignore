@@ -1,0 +1,8 @@
+.git
+.env.local
+.env.*.local
+var
+vendor
+tests
+.phpunit.cache
+.php-cs-fixer.cache

@@ -1,0 +1,83 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ room.name }} — Бронь{% endblock %}
+
+{% block body %}
+    <nav class="breadcrumbs">
+        <a href="{{ path('app_home') }}">Главная</a>
+        <span>/</span>
+        <a href="{{ path('app_rooms') }}">Комнаты</a>
+        <span>/</span>
+        <span>{{ room.name }}</span>
+    </nav>
+
+    <div class="room-detail">
+        <div class="room-detail-media">
+            {% if room.imageUrl %}
+                <img src="{{ room.imageUrl }}" alt="{{ room.name }}">
+            {% else %}
+                <span class="cover-placeholder">{{ room.name|first|upper }}</span>
+            {% endif %}
+        </div>
+
+        <div>
+            <span class="eyebrow">Переговорная</span>
+            <h1>{{ room.name }}</h1>
+            <p class="muted">{{ room.description }}</p>
+
+            <div class="detail-list">
+                <div><span class="muted">Вместимость</span><span>до {{ room.capacity }} человек</span></div>
+                <div><span class="muted">Стоимость</span><span>{{ room.pricePerHour }} ₽/час</span></div>
+                <div><span class="muted">Рабочие часы</span><span>09:00–20:00</span></div>
+            </div>
+        </div>
+    </div>
+
+    <section class="panel" style="margin-top:28px">
+        <div class="section-head" style="margin-bottom:14px">
+            <div>
+                <span class="eyebrow">Занятость</span>
+                <h2>Свободные слоты на {{ day|date('d.m.Y') }}</h2>
+            </div>
+            <form method="get" action="{{ path('app_room_show', {slug: room.slug}) }}" class="inline-form">
+                <label class="muted" for="date">Дата</label>
+                <input id="date" name="date" type="date" value="{{ day|date('Y-m-d') }}" min="{{ 'now'|date('Y-m-d') }}">
+                <button class="btn btn--ghost btn--sm" type="submit">Показать</button>
+            </form>
+        </div>
+
+        <div class="slot-grid">
+            {% for slot in slots %}
+                <div class="slot {{ slot.available ? 'slot--free' : 'slot--busy' }}">
+                    <strong>{{ slot.start|date('H:i') }}–{{ slot.end|date('H:i') }}</strong>
+                    <span>{{ slot.available ? 'свободно' : 'занято' }}</span>
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="panel" style="margin-top:24px">
+        <h2>Забронировать {{ room.name }}</h2>
+
+        {% if app.user %}
+            {{ form_start(bookingForm) }}
+                <div class="form-grid">
+                    {{ form_row(bookingForm.date) }}
+                    {{ form_row(bookingForm.startTime) }}
+                    {{ form_row(bookingForm.endTime) }}
+                    {{ form_row(bookingForm.purpose) }}
+                </div>
+                <button class="btn" type="submit">Создать бронь</button>
+            {{ form_end(bookingForm) }}
+            <p class="muted" style="font-size:13px;margin-top:12px">
+                Бронь создаётся со статусом «ожидает подтверждения». Отменить можно не позднее чем за час до начала.
+            </p>
+        {% else %}
+            <div class="empty-state">
+                <p>Чтобы забронировать комнату, войдите в аккаунт.</p>
+                <a class="btn" href="{{ path('app_login') }}">Войти</a>
+                <a class="text-link" href="{{ path('app_register') }}">или зарегистрироваться</a>
+            </div>
+        {% endif %}
+    </section>
+{% endblock %}

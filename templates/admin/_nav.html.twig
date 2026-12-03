@@ -1,0 +1,6 @@
+<nav class="admin-nav" aria-label="Админ-навигация">
+    <a href="{{ path('app_admin') }}" class="{{ app.request.attributes.get('_route') == 'app_admin' ? 'is-active' : '' }}">Обзор</a>
+    <a href="{{ path('app_admin_rooms_index') }}" class="{{ app.request.attributes.get('_route') starts with 'app_admin_rooms_' ? 'is-active' : '' }}">Комнаты</a>
+    <a href="{{ path('app_admin_bookings_index') }}" class="{{ app.request.attributes.get('_route') starts with 'app_admin_bookings_' ? 'is-active' : '' }}">Брони</a>
+    <a href="{{ path('app_home') }}">На сайт →</a>
+</nav>

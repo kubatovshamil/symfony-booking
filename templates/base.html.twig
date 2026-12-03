@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Бронь — переговорные без конфликтов{% endblock %}</title>
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+</head>
+<body>
+<header class="site-header">
+    <div class="container header-inner">
+        <a class="brand" href="{{ path('app_home') }}">
+            <span class="brand-mark">Б</span>
+            <span>Бронь.</span>
+        </a>
+
+        <nav class="nav" aria-label="Основная навигация">
+            <a href="{{ path('app_rooms') }}" class="{{ app.request.attributes.get('_route') starts with 'app_room' ? 'is-active' : '' }}">Комнаты</a>
+            {% if app.user %}
+                <a href="{{ path('app_account_bookings') }}" class="{{ app.request.attributes.get('_route') starts with 'app_account' ? 'is-active' : '' }}">Мои брони</a>
+                {% if is_granted('ROLE_ADMIN') %}
+                    <a href="{{ path('app_admin') }}" class="{{ app.request.attributes.get('_route') starts with 'app_admin' ? 'is-active' : '' }}">Админка</a>
+                {% endif %}
+            {% endif %}
+        </nav>
+
+        <div class="header-actions">
+            {% if app.user %}
+                <span class="header-user" title="{{ app.user.email }}">{{ app.user.name }}</span>
+                <a class="btn btn--ghost btn--sm" href="{{ path('app_logout') }}">Выйти</a>
+            {% else %}
+                <a class="text-link" href="{{ path('app_login') }}">Войти</a>
+                <a class="btn btn--sm" href="{{ path('app_register') }}">Регистрация</a>
+            {% endif %}
+        </div>
+    </div>
+</header>
+
+<main class="container">
+    {% for type, messages in app.flashes %}
+        {% for message in messages %}
+            <div class="flash flash--{{ type }}" role="status">{{ message }}</div>
+        {% endfor %}
+    {% endfor %}
+
+    {% block body %}{% endblock %}
+</main>
+
+<footer class="site-footer">
+    <div class="container footer-inner">
+        <span>© {{ 'now'|date('Y') }} Бронь. Учебный проект на Symfony.</span>
+        <span>Doctrine · Security · Messenger · PHPUnit</span>
+    </div>
+</footer>
+</body>
+</html>

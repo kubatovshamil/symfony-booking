@@ -1,0 +1,70 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Комнаты — админка Брони{% endblock %}
+
+{% block body %}
+    <div class="page-head">
+        <div>
+            <span class="eyebrow">Админка</span>
+            <h1>Комнаты</h1>
+        </div>
+        <a class="btn" href="{{ path('app_admin_rooms_new') }}">+ Новая комната</a>
+    </div>
+
+    {% include 'admin/_nav.html.twig' %}
+
+    <div class="panel">
+        {% if rooms is empty %}
+            <p class="muted">Комнат пока нет.</p>
+        {% else %}
+            <div class="table-wrap">
+                <table class="data">
+                    <thead>
+                    <tr>
+                        <th>Комната</th>
+                        <th>Вместимость</th>
+                        <th>Цена</th>
+                        <th>Броней</th>
+                        <th>Статус</th>
+                        <th></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for room in rooms %}
+                        <tr>
+                            <td>
+                                <strong>{{ room.name }}</strong><br>
+                                <span class="muted">{{ room.slug }}</span>
+                            </td>
+                            <td>{{ room.capacity }} чел.</td>
+                            <td>{{ room.pricePerHour }} ₽/час</td>
+                            <td>{{ bookingCounts[room.id] ?? 0 }}</td>
+                            <td>
+                                <span class="badge {{ room.isActive ? 'badge--success' : 'badge--danger' }}">
+                                    {{ room.isActive ? 'Активна' : 'Скрыта' }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="row-actions">
+                                    <a class="text-link" href="{{ path('app_admin_rooms_edit', {id: room.id}) }}">Изменить</a>
+
+                                    <form method="post" action="{{ path('app_admin_rooms_toggle', {id: room.id}) }}">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('toggle_room_' ~ room.id) }}">
+                                        <button class="link-btn" type="submit">{{ room.isActive ? 'Скрыть' : 'Включить' }}</button>
+                                    </form>
+
+                                    <form method="post" action="{{ path('app_admin_rooms_delete', {id: room.id}) }}"
+                                          onsubmit="return confirm('Удалить комнату «{{ room.name }}»?')">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('delete_room_' ~ room.id) }}">
+                                        <button class="link-danger" type="submit">Удалить</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

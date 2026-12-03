@@ -1,0 +1,62 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Мои брони — Бронь{% endblock %}
+
+{% block body %}
+    <div class="page-head">
+        <div>
+            <span class="eyebrow">Личный кабинет</span>
+            <h1>Мои брони</h1>
+        </div>
+        <a class="btn btn--ghost" href="{{ path('app_rooms') }}">К комнатам</a>
+    </div>
+
+    {% if bookings is empty %}
+        <div class="empty-state">
+            <h2>Броней пока нет</h2>
+            <p class="muted">Выберите комнату и свободное время — бронь появится здесь.</p>
+            <a class="btn" href="{{ path('app_rooms') }}">Выбрать комнату</a>
+        </div>
+    {% else %}
+        <div class="panel">
+            <div class="table-wrap">
+                <table class="data">
+                    <thead>
+                    <tr>
+                        <th>Номер</th>
+                        <th>Комната</th>
+                        <th>Дата и время</th>
+                        <th>Статус</th>
+                        <th></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for booking in bookings %}
+                        <tr>
+                            <td><strong>{{ booking.reference }}</strong></td>
+                            <td>
+                                <a class="text-link" href="{{ path('app_room_show', {slug: booking.room.slug}) }}">{{ booking.room.name }}</a><br>
+                                <span class="muted">{{ booking.purpose }}</span>
+                            </td>
+                            <td>
+                                {{ booking.startsAt|date('d.m.Y') }}<br>
+                                <span class="muted">{{ booking.startsAt|date('H:i') }}–{{ booking.endsAt|date('H:i') }}</span>
+                            </td>
+                            <td><span class="badge {{ booking.status.badgeClass }}">{{ booking.status.label }}</span></td>
+                            <td>
+                                {% if booking.status.value != 'cancelled' %}
+                                    <form method="post" action="{{ path('app_booking_cancel', {id: booking.id}) }}"
+                                          onsubmit="return confirm('Отменить бронь {{ booking.reference }}?')">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('cancel_booking_' ~ booking.id) }}">
+                                        <button class="link-danger" type="submit">Отменить</button>
+                                    </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Брони — админка Брони{% endblock %}
+
+{% block body %}
+    <div class="page-head">
+        <div>
+            <span class="eyebrow">Админка</span>
+            <h1>Брони</h1>
+        </div>
+    </div>
+
+    {% include 'admin/_nav.html.twig' %}
+
+    <div class="panel">
+        <form class="toolbar" method="get" action="{{ path('app_admin_bookings_index') }}">
+            <div class="field">
+                <label for="status">Статус</label>
+                <select id="status" name="status">
+                    <option value="">Все статусы</option>
+                    {% for value, label in statuses %}
+                        <option value="{{ value }}" {{ currentStatus == value ? 'selected' : '' }}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button class="btn btn--ghost btn--sm" type="submit">Фильтровать</button>
+            <span class="spacer"></span>
+            <span class="muted">Всего: {{ bookings|length }}</span>
+        </form>
+
+        {% if bookings is empty %}
+            <p class="muted">Броней не найдено.</p>
+        {% else %}
+            <div class="table-wrap">
+                <table class="data">
+                    <thead>
+                    <tr>
+                        <th>Номер</th>
+                        <th>Комната</th>
+                        <th>Пользователь</th>
+                        <th>Время</th>
+                        <th>Статус</th>
+                        <th></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for booking in bookings %}
+                        <tr>
+                            <td><strong>{{ booking.reference }}</strong><br><span class="muted">{{ booking.purpose }}</span></td>
+                            <td>{{ booking.room.name }}</td>
+                            <td>{{ booking.user.name }}<br><span class="muted">{{ booking.user.email }}</span></td>
+                            <td>
+                                {{ booking.startsAt|date('d.m.Y') }}<br>
+                                <span class="muted">{{ booking.startsAt|date('H:i') }}–{{ booking.endsAt|date('H:i') }}</span>
+                            </td>
+                            <td><span class="badge {{ booking.status.badgeClass }}">{{ booking.status.label }}</span></td>
+                            <td>
+                                <div class="row-actions">
+                                    {% if booking.status.value == 'pending' %}
+                                        <form method="post" action="{{ path('app_admin_bookings_confirm', {id: booking.id}) }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('confirm_booking_' ~ booking.id) }}">
+                                            <button class="link-btn" type="submit">Подтвердить</button>
+                                        </form>
+                                    {% endif %}
+                                    {% if booking.status.value != 'cancelled' %}
+                                        <form method="post" action="{{ path('app_admin_bookings_cancel', {id: booking.id}) }}"
+                                              onsubmit="return confirm('Отменить бронь {{ booking.reference }}?')">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('cancel_admin_booking_' ~ booking.id) }}">
+                                            <button class="link-danger" type="submit">Отменить</button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

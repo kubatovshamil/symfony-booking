@@ -1,0 +1,21 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8081:8000"
+    environment:
+      APP_ENV: prod
+      APP_DEBUG: "0"
+      APP_SECRET: "docker-demo-secret-change-me"
+      APP_SHARE_DIR: var/share
+      DEFAULT_URI: "http://localhost:8081"
+      DATABASE_URL: "sqlite:///%kernel.project_dir%/var/data.db"
+      MAILER_DSN: "smtp://mailpit:1025"
+      MESSENGER_TRANSPORT_DSN: "doctrine://default"
+    depends_on:
+      - mailpit
+
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "8025:8025"
