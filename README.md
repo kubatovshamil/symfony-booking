@@ -1,5 +1,7 @@
 # Бронь — сервис бронирования переговорных на Symfony
 
+[![Tests](https://github.com/kubatovshamil/symfony-booking/actions/workflows/tests.yml/badge.svg)](https://github.com/kubatovshamil/symfony-booking/actions/workflows/tests.yml)
+
 Небольшой, но полноценный сервис бронирования переговорных: каталог комнат, проверка занятости, брони с бизнес-правилами, личный кабинет, админка и JSON API. Проект сделан как портфолио: упор на доменную логику, тесты и аккуратную архитектуру.
 
 **Стек:** PHP 8.4+, Symfony 8.1, Doctrine ORM 3, SQLite (переключается на PostgreSQL), Security, Messenger, Mailer, Twig, PHPUnit, PHPStan, Docker, GitHub Actions.
